@@ -21,7 +21,10 @@ for (const mode of ['isolated', 'persistent']) {
   test(`should work with --save-video (${mode})`, async ({ startClient, server }, testInfo) => {
     const outputDir = testInfo.outputPath('output');
 
-    const { client } = await startClient({
+    const { client, stderr } = await startClient({
+          env: {
+      DEBUG: 'pw:mcp:test',
+    },
       args: [
         '--save-video=800x600',
         ...(mode === 'isolated' ? ['--isolated'] : []),
@@ -56,8 +59,11 @@ for (const mode of ['isolated', 'persistent']) {
       code: expect.stringContaining(`page.close()`),
     });
 
-    const [file] = await fs.promises.readdir(outputDir);
-    expect(file).toMatch(/page-.*\.webm/);
+    await expect.poll(async () => {
+      console.log(stderr());
+      const [file] = await fs.promises.readdir(outputDir);
+      return file;
+    }).toMatch(/page-.*\.webm/);
   });
 
   test(`should work with recordVideo (${mode})`, async ({ startClient, server }, testInfo) => {
